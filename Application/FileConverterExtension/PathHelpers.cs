@@ -4,6 +4,7 @@ namespace FileConverterExtension
 {
     using System.IO;
     using System;
+    using System.Reflection;
     using Microsoft.Win32;
 
     public static class PathHelpers
@@ -50,7 +51,25 @@ namespace FileConverterExtension
             {
                 if (string.IsNullOrEmpty(PathHelpers.fileConverterPath))
                 {
-                    PathHelpers.fileConverterPath = PathHelpers.FileConverterRegistryKey.GetValue("Path") as string;
+                    try
+                    {
+                        PathHelpers.fileConverterPath = PathHelpers.FileConverterRegistryKey.GetValue("Path") as string;
+                    }
+                    catch (Exception)
+                    {
+                        // The registry entry may be missing (for example after an incomplete upgrade).
+                        // Fall back to the executable located next to this shell extension.
+                    }
+
+                    if (string.IsNullOrEmpty(PathHelpers.fileConverterPath))
+                    {
+                        string extensionDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+                        string siblingExecutable = Path.Combine(extensionDirectory ?? string.Empty, "FileConverter.exe");
+                        if (File.Exists(siblingExecutable))
+                        {
+                            PathHelpers.fileConverterPath = siblingExecutable;
+                        }
+                    }
                 }
 
                 return PathHelpers.fileConverterPath;

@@ -23,7 +23,8 @@ namespace FileConverter
             "3gp","3gpp","aac","aiff","ape","arw","avi","avif","bik","bmp","cda","cr2","dds","dng","doc","docx",
             "exr","flac","flv","gif","heic","ico","jfif","jpg","jpeg","m4a","m4b","m4v","mkv","mov","mp3","mp4",
             "mpg","mpeg","md","nef","odp","ods","odt","oga","ogg","ogv","opus","pdf","png","ppt","pptx","psd",
-            "raf", "rm","svg","tga","tif","tiff", "ts", "vob","wav","webm","webp","wma","wmv","xls","xlsx"
+            "raf", "rm","svg","tga","tif","tiff", "ts", "vob","wav","webm","webp","wma","wmv","xls","xlsx",
+            "ofd"
         };
 
         public static string GetExtensionCategory(string extension)
@@ -102,6 +103,11 @@ namespace FileConverter
                 case "odt":
                 case "xls":
                 case "xlsx":
+                case "ofd":
+                    return InputCategoryNames.Document;
+
+                // Not an input format; only used to group the HTML output in the settings UI.
+                case "html":
                     return InputCategoryNames.Document;
             }
 
@@ -228,6 +234,8 @@ namespace FileConverter
                     return category == InputCategoryNames.Image || category == InputCategoryNames.Document;
 
                 case OutputType.Docx:
+                case OutputType.Svg:
+                case OutputType.Html:
                     return category == InputCategoryNames.Document;
 
                 default:

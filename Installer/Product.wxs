@@ -61,7 +61,13 @@
 
     <Fragment>
         <StandardDirectory Id="ProgramFiles64Folder">
-            <Directory Id="INSTALLFOLDER" Name="!(bind.Property.ProductName)" />
+            <Directory Id="INSTALLFOLDER" Name="!(bind.Property.ProductName)">
+                <Directory Id="OfdConverterFolder" Name="OfdConverter">
+                    <Directory Id="OfdAssetsFolder" Name="Assets">
+                        <Directory Id="OfdNotoSerifFolder" Name="NotoSerif" />
+                    </Directory>
+                </Directory>
+            </Directory>
         </StandardDirectory>
         <StandardDirectory Id="ProgramMenuFolder">
             <Directory Id="ApplicationStartMenuShortcut" Name="File Converter" />
@@ -191,6 +197,29 @@
                 <File Id="VBIDEApi.dll" Source="$(var.FileConverter.TargetDir)VBIDEApi.dll" KeyPath="yes" Checksum="yes" />
             </Component>
             
+            <!-- OFD conversion helper (self-contained .NET 10) and its license notices -->
+            <Component Guid="{A1D7E6F2-9C43-4A15-B0E8-7D2B5C4F9E31}">
+                <File Id="OfdConverter.exe" Source="$(var.FileConverter.TargetDir)OfdConverter\OfdConverter.exe" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{E51B2AD6-3087-4E59-F42C-B16F90A8D375}" Directory="OfdNotoSerifFolder">
+                <File Id="NotoSerifSC_Regular.ttf" Source="$(var.FileConverter.TargetDir)OfdConverter\Assets\NotoSerif\NotoSerifSC-Regular.ttf" KeyPath="yes" />
+            </Component>
+            <Component Guid="{F62C3BE7-4198-4F6A-053D-C2701AB9E486}" Directory="OfdNotoSerifFolder">
+                <File Id="NotoSerifSC_Bold.ttf" Source="$(var.FileConverter.TargetDir)OfdConverter\Assets\NotoSerif\NotoSerifSC-Bold.ttf" KeyPath="yes" />
+            </Component>
+            <Component Guid="{07134CF8-52A9-406B-164E-D3812BCAF597}" Directory="OfdNotoSerifFolder">
+                <File Id="OfdNotoSerif_OFL.txt" Source="$(var.FileConverter.TargetDir)OfdConverter\Assets\NotoSerif\OFL.txt" KeyPath="yes" />
+            </Component>
+            <Component Guid="{B2E8F7A3-0D54-4B26-C1F9-8E3C6D5A0F42}">
+                <File Id="OfdNet_LICENSE.txt" Source="OfdNet-LICENSE.txt" KeyPath="yes" />
+            </Component>
+            <Component Guid="{C3F908B4-1E65-4C37-D20A-9F4D7E6B1A53}">
+                <File Id="OfdNet_NOTICE.txt" Source="OfdNet-NOTICE.txt" KeyPath="yes" />
+            </Component>
+            <Component Guid="{D40A19C5-2F76-4D48-E31B-A05E8F7C2B64}">
+                <File Id="OfdNet_THIRD_PARTY_NOTICES.md" Source="OfdNet-THIRD-PARTY-NOTICES.md" KeyPath="yes" />
+            </Component>
+
             <!-- Configuration and documentation -->
             <Component Guid="{AD58807A-2AE2-48BE-AB55-9BDE9BBE37F3}">
                 <File Id="Settings.default.xml" Source="$(var.FileConverter.ProjectDir)\Settings.default.xml" KeyPath="yes" />
@@ -208,7 +237,7 @@
             <!-- Registry entries -->
             <Component Id="RegistryEntries" Guid="{1862E9DC-1B37-4AFD-85BF-2E9CFFAFA9F8}">
                 <RegistryKey Root="HKCU" Key="Software\FileConverter" ForceDeleteOnUninstall="yes">
-                    <RegistryValue Name="Path" Type="string" Value="[INSTALLFOLDER]FileConverter.exe" />
+                    <RegistryValue Name="Path" Type="string" Value="[INSTALLFOLDER]FileConverter.exe" KeyPath="yes" />
                 </RegistryKey>
             </Component>
         </ComponentGroup>

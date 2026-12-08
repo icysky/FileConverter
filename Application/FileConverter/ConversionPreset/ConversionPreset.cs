@@ -552,6 +552,10 @@ namespace FileConverter
                     this.InitializeSettingsValue(ConversionPreset.ConversionSettingKeys.PageOrientation, PageOrientation.Portrait.ToString(), true);
                     break;
 
+                case OutputType.Svg:
+                case OutputType.Html:
+                    break;
+
                 default:
                     throw new System.Exception("Missing default settings for type " + outputType);
             }

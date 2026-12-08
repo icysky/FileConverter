@@ -89,6 +89,8 @@ namespace FileConverter.ViewModels
             outputTypeViewModels.Add(new OutputTypeViewModel(OutputType.Gif));
             outputTypeViewModels.Add(new OutputTypeViewModel(OutputType.Pdf));
             outputTypeViewModels.Add(new OutputTypeViewModel(OutputType.Docx));
+            outputTypeViewModels.Add(new OutputTypeViewModel(OutputType.Svg));
+            outputTypeViewModels.Add(new OutputTypeViewModel(OutputType.Html));
             this.outputTypes = new ListCollectionView(outputTypeViewModels);
             this.outputTypes.GroupDescriptions.Add(new PropertyGroupDescription("Category"));
 

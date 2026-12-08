@@ -2124,6 +2124,31 @@
         <Settings Key="FFMPEGCustomCommand" Value="-filter:a &quot;rubberband=pitch=1.059463094352953&quot;" />
         <OutputFileNameTemplate>(p)(f) (+1st)</OutputFileNameTemplate>
     </ConversionPreset>
+    <ConversionPreset Name="To Svg (from OFD)" OutputType="Svg" IsDefaultSettings="true">
+        <InputTypes>ofd</InputTypes>
+        <InputPostConversionAction>None</InputPostConversionAction>
+        <OutputFileNameTemplate>(p)(f) (n:i) of (n:c)</OutputFileNameTemplate>
+    </ConversionPreset>
+    <ConversionPreset Name="To Png (from OFD)" OutputType="Png" IsDefaultSettings="true">
+        <InputTypes>ofd</InputTypes>
+        <InputPostConversionAction>None</InputPostConversionAction>
+        <OutputFileNameTemplate>(p)(f) (n:i) of (n:c)</OutputFileNameTemplate>
+    </ConversionPreset>
+    <ConversionPreset Name="To Jpg (from OFD)" OutputType="Jpg" IsDefaultSettings="true">
+        <InputTypes>ofd</InputTypes>
+        <InputPostConversionAction>None</InputPostConversionAction>
+        <OutputFileNameTemplate>(p)(f) (n:i) of (n:c)</OutputFileNameTemplate>
+    </ConversionPreset>
+    <ConversionPreset Name="To Pdf (from OFD)" OutputType="Pdf" IsDefaultSettings="true">
+        <InputTypes>ofd</InputTypes>
+        <InputPostConversionAction>None</InputPostConversionAction>
+        <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
+    </ConversionPreset>
+    <ConversionPreset Name="To Html (from OFD)" OutputType="Html" IsDefaultSettings="true">
+        <InputTypes>ofd</InputTypes>
+        <InputPostConversionAction>None</InputPostConversionAction>
+        <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
+    </ConversionPreset>
     <CheckUpgradeAtStartup>true</CheckUpgradeAtStartup>
     <CopyFilesInClipboardAfterConversion>false</CopyFilesInClipboardAfterConversion>
 </Settings>

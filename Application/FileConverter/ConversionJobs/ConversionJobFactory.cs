@@ -33,6 +33,14 @@ namespace FileConverter.ConversionJobs
                 return new ConversionJob_Markdown(conversionPreset, inputFilePath);
             }
 
+            // OFD conversion is handled by a dedicated .NET 10 helper process.
+            if (inputFileExtension == "ofd" ||
+                conversionPreset.OutputType == OutputType.Svg ||
+                conversionPreset.OutputType == OutputType.Html)
+            {
+                return new ConversionJob_Ofd(conversionPreset, inputFilePath);
+            }
+
             if (conversionPreset.OutputType == OutputType.Ico)
             {
                 return new ConversionJob_Ico(conversionPreset, inputFilePath);

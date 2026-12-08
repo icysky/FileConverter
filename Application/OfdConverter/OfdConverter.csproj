@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>OfdConverter</AssemblyName>
+    <RootNamespace>OfdConverter</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="OfdNet.Conversion" Version="0.3.0" />
+  </ItemGroup>
+  <!-- The WPF host calls the helper from its own output directory. Publishing here keeps
+       the WiX payload a single self-contained file, so end users never need .NET 10. -->
+  <Target Name="PublishToHostOutput" AfterTargets="Build"
+          Condition="'$(SolutionDir)' != '' and '$(SolutionDir)' != '*Undefined*' and '$(SkipOfdHelperPublish)' != 'true'">
+    <Exec Command="dotnet publish &quot;$(MSBuildProjectFullPath)&quot; -c $(Configuration) -r win-x64 --self-contained true -p:SkipOfdHelperPublish=true -o &quot;$(SolutionDir)Application\FileConverter\bin\x64\$(Configuration)\OfdConverter&quot;" />
+  </Target>
+</Project>

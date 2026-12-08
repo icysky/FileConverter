@@ -6,8 +6,9 @@ This repository is a fork of [Tichau/FileConverter](https://github.com/Tichau/Fi
 
 All credit for the original software goes to the upstream author and contributors. This fork is published under the same **GPL version 3** license, in compliance with the original project's licensing terms, and the original copyright and license are fully preserved (see [LICENSE.md](LICENSE.md)).
 
-Changes made in this fork (version 2.3):
+Changes made in this fork:
 
+* New conversion support: OFD (.ofd) to SVG/PNG/JPEG/PDF/HTML, powered by the self-contained [ofdrw-net](https://github.com/icysky/ofdrw-net) helper (Apache-2.0; notices are installed next to the application).
 * New conversion support: Markdown (.md) to Word (.docx), powered by Markdig and DocumentFormat.OpenXml.
 * Fixed the installer payload which was missing the NetOffice libraries (Office document conversions were broken in the installed application).
 * Re-enabled local Release installer packaging (upstream private signing configuration disabled).
@@ -42,6 +43,7 @@ If you encounter any problem with File Converter, you can:
 For File Converter and its explorer extension:
 
 * Visual Studio 2022
+* .NET 10 SDK (build-time only, for the self-contained OFD conversion helper)
 
 For the installer:
 

@@ -24,5 +24,7 @@ namespace FileConverter
         Webm,
         Webp,
         Docx,
+        Svg,
+        Html,
     }
 }
