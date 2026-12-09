@@ -8,7 +8,7 @@ All credit for the original software goes to the upstream author and contributor
 
 Changes made in this fork:
 
-* New conversion support: OFD (.ofd) to SVG/PNG/JPEG/PDF/HTML, powered by the self-contained [ofdrw-net](https://github.com/icysky/ofdrw-net) helper (Apache-2.0; notices are installed next to the application).
+* New conversion support: OFD (.ofd) to SVG/PNG/JPEG/PDF/HTML, powered by the self-contained [ofdrw-net](https://github.com/icysky/ofdrw-net) helper (Apache-2.0; notices are installed next to the application). Vector PDF output preserves OFD alpha transparency, so semi-transparent watermarks and stamps are rendered correctly.
 * New conversion support: Markdown (.md) to Word (.docx), powered by Markdig and DocumentFormat.OpenXml.
 * Fixed the installer payload which was missing the NetOffice libraries (Office document conversions were broken in the installed application).
 * Re-enabled local Release installer packaging (upstream private signing configuration disabled).

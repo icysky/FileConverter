@@ -1,5 +1,15 @@
 # Change Log
 
+## Version 2.4 (fork)
+
+- New: OFD (.ofd) conversion to SVG, PNG, JPEG, PDF and HTML, powered by a self-contained ofdrw-net helper (.NET 10); the helper, Noto Serif CJK fonts and license notices are bundled with the installer.
+- New: Default conversion presets for OFD output, including an optional raster PDF preset for maximum compatibility.
+- Fixes: OFD signature stamp annotations are now rendered in the output, and raster images are generated at 300 DPI instead of 96 DPI.
+- Fixes: Vector PDF output now preserves OFD alpha transparency, so semi-transparent watermarks are rendered correctly instead of being opaque.
+- Fixes: The OFD helper is installed into its own folder, so conversion jobs can locate it reliably after an upgrade.
+- Tech: Declare the win-x64 runtime identifier for the .NET Framework projects so Release builds work with Visual Studio 18 / NuGet 7.
+- Tech: Update version to 2.4 and point the upgrade check to the v2.4.0 installer.
+
 ## Version 2.3 (fork)
 
 - New: Markdown (.md) to Word (.docx) conversion using Markdig and DocumentFormat.OpenXml (no external dependency, no Microsoft Office required). Supports headings, emphasis, lists, code blocks, tables, quotes, thematic breaks, hyperlinks and local images.

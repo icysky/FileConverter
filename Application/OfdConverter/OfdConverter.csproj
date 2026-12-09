@@ -3,7 +3,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>disable</Nullable>
+    <Nullable>annotations</Nullable>
     <AssemblyName>OfdConverter</AssemblyName>
     <RootNamespace>OfdConverter</RootNamespace>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

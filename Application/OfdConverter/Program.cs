@@ -10,8 +10,9 @@ using System.Text.RegularExpressions;
 
 using Ofd.Conversion;
 using Ofd.Conversion.Html;
-using Ofd.Conversion.Pdf;
 using Ofd.Conversion.Svg;
+using AlphaConversionOptions = OfdConverter.PdfAlpha.ConversionOptions;
+using OfdPdfConverter = OfdConverter.PdfAlpha.Pdf.OfdToPdfConverter;
 using Ofd.Core;
 using Ofd.Core.Dom;
 using Ofd.Core.Signatures.Appearance;
@@ -174,7 +175,8 @@ internal static class Program
                 }
                 else
                 {
-                    var pdfResult = new OfdToPdfConverter().Convert(inputPath, entries[0].OutputPath, options);
+                    var pdfOptions = new AlphaConversionOptions { Overwrite = true };
+                    var pdfResult = new OfdPdfConverter().Convert(inputPath, entries[0].OutputPath, pdfOptions);
                     CollectWarnings(pdfResult?.Warnings, warnings);
                 }
                 files.Add(entries[0].OutputPath);
