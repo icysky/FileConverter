@@ -625,6 +625,7 @@ namespace FileConverter
             public const string VideoFramesPerSecond = "VideoFramesPerSecond";
             public const string FFMPEGCustomCommand = "FFMPEGCustomCommand";
             public const string PageOrientation = "PageOrientation";
+            public const string OfdPdfRaster = "OfdPdfRaster";
 
             public const string EnableAudio = "EnableAudio";
             public const string EnableVideo = "EnableVideo";

@@ -12,6 +12,8 @@ namespace FileConverter.ConversionJobs
 
     public class ConversionJob_Ofd : ConversionJob
     {
+        private const int RasterDpi = 300;
+
         private static readonly Regex PageCountRegex = new Regex("\"pageCount\"\\s*:\\s*(\\d+)", RegexOptions.CultureInvariant);
 
         private Process runningProcess;
@@ -123,10 +125,16 @@ namespace FileConverter.ConversionJobs
 
                 string arguments = string.Format(
                     CultureInfo.InvariantCulture,
-                    "--convert \"{0}\" --format {1} --manifest \"{2}\"",
+                    "--convert \"{0}\" --format {1} --manifest \"{2}\" --dpi {3}",
                     this.InputFilePath,
                     format,
-                    manifestPath);
+                    manifestPath,
+                    RasterDpi);
+
+                if (format == "pdf" && this.ConversionPreset.GetSettingsValue<bool>(ConversionPreset.ConversionSettingKeys.OfdPdfRaster))
+                {
+                    arguments += " --pdf-raster";
+                }
 
                 string result = this.RunHelper(this.helperPath, arguments);
                 Diagnostics.Debug.Log("OFD conversion result: " + result);

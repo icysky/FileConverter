@@ -2144,6 +2144,12 @@
         <InputPostConversionAction>None</InputPostConversionAction>
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
+    <ConversionPreset Name="To Pdf (raster, from OFD)" OutputType="Pdf" IsDefaultSettings="true">
+        <InputTypes>ofd</InputTypes>
+        <InputPostConversionAction>None</InputPostConversionAction>
+        <Settings Key="OfdPdfRaster" Value="True" />
+        <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
+    </ConversionPreset>
     <ConversionPreset Name="To Html (from OFD)" OutputType="Html" IsDefaultSettings="true">
         <InputTypes>ofd</InputTypes>
         <InputPostConversionAction>None</InputPostConversionAction>

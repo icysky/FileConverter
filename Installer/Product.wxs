@@ -198,7 +198,7 @@
             </Component>
             
             <!-- OFD conversion helper (self-contained .NET 10) and its license notices -->
-            <Component Guid="{A1D7E6F2-9C43-4A15-B0E8-7D2B5C4F9E31}">
+            <Component Guid="{A1D7E6F2-9C43-4A15-B0E8-7D2B5C4F9E31}" Directory="OfdConverterFolder">
                 <File Id="OfdConverter.exe" Source="$(var.FileConverter.TargetDir)OfdConverter\OfdConverter.exe" KeyPath="yes" Checksum="yes" />
             </Component>
             <Component Guid="{E51B2AD6-3087-4E59-F42C-B16F90A8D375}" Directory="OfdNotoSerifFolder">

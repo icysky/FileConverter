@@ -15,6 +15,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="OfdNet.Conversion" Version="0.3.0" />
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
+    <PackageReference Include="SkiaSharp" Version="3.119.0" />
   </ItemGroup>
   <!-- The WPF host calls the helper from its own output directory. Publishing here keeps
        the WiX payload a single self-contained file, so end users never need .NET 10. -->
