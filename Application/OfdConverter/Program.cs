@@ -1,6 +1,7 @@
 namespace OfdConverter;
 
 using System.Collections;
+using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
@@ -127,12 +128,14 @@ internal static class Program
         var warnings = new List<string>();
         var files = new List<string>();
         string normalizedFormat = format.ToLowerInvariant();
+        string renderInput = OfdLayoutNormalizer.Normalize(inputPath);
+        string? rasterPdfPath = null;
 
+        try
+        {
         switch (normalizedFormat)
         {
             case "svg":
-            case "png":
-            case "jpg":
                 foreach (ManifestEntry entry in entries)
                 {
                     if (entry.Page < 1)
@@ -141,24 +144,44 @@ internal static class Program
                     }
 
                     EnsureOutputDirectory(entry.OutputPath);
+                    var result = new OfdToSvgConverter().ConvertPage(renderInput, entry.Page, entry.OutputPath, options);
+                    CollectWarnings(result?.Warnings, warnings);
+                    files.Add(entry.OutputPath);
+                }
+                break;
 
-                    if (normalizedFormat == "svg")
+            case "png":
+            case "jpg":
+                if (rasterPdfPath == null)
+                {
+                    rasterPdfPath = Path.Combine(Path.GetTempPath(), "ofd-raster-source-" + Guid.NewGuid().ToString("N") + ".pdf");
+                    var pdfOptions = new AlphaConversionOptions { Overwrite = true };
+                    var pdfResult = new OfdPdfConverter().Convert(renderInput, rasterPdfPath, pdfOptions);
+                    CollectWarnings(pdfResult?.Warnings, warnings);
+
+                    try
                     {
-                        var result = new OfdToSvgConverter().ConvertPage(inputPath, entry.Page, entry.OutputPath, options);
-                        CollectWarnings(result?.Warnings, warnings);
-                    }
-                    else
-                    {
-                        var imageOptions = new OfdToImageOptions
+                        List<SealPlacement> rasterSeals = LoadSeals(inputPath);
+                        if (rasterSeals.Count > 0)
                         {
-                            Format = normalizedFormat == "png" ? OfdRasterFormat.Png : OfdRasterFormat.Jpeg,
-                            Dpi = dpi,
-                            JpegQuality = 92,
-                        };
-                        var result = new OfdToImageConverter().ConvertPage(inputPath, entry.Page, entry.OutputPath, options, imageOptions);
-                        CollectWarnings(result?.Warnings, warnings);
+                            OverlayPdf(rasterPdfPath, rasterSeals);
+                        }
+                    }
+                    catch (Exception exception)
+                    {
+                        warnings.Add("SEAL_OVERLAY_FAILED: " + exception.Message);
+                    }
+                }
+
+                foreach (ManifestEntry entry in entries)
+                {
+                    if (entry.Page < 1)
+                    {
+                        return Fail($"Invalid page number in manifest: {entry.Page}");
                     }
 
+                    EnsureOutputDirectory(entry.OutputPath);
+                    RasterizePdfPage(rasterPdfPath, entry.Page, entry.OutputPath, normalizedFormat == "png", dpi);
                     files.Add(entry.OutputPath);
                 }
                 break;
@@ -171,12 +194,12 @@ internal static class Program
                 EnsureOutputDirectory(entries[0].OutputPath);
                 if (rasterPdf)
                 {
-                    CreateRasterPdf(inputPath, entries[0].OutputPath, dpi, options);
+                    CreateRasterPdf(renderInput, entries[0].OutputPath, dpi, options);
                 }
                 else
                 {
                     var pdfOptions = new AlphaConversionOptions { Overwrite = true };
-                    var pdfResult = new OfdPdfConverter().Convert(inputPath, entries[0].OutputPath, pdfOptions);
+                    var pdfResult = new OfdPdfConverter().Convert(renderInput, entries[0].OutputPath, pdfOptions);
                     CollectWarnings(pdfResult?.Warnings, warnings);
                 }
                 files.Add(entries[0].OutputPath);
@@ -188,7 +211,7 @@ internal static class Program
                     return Fail("HTML conversion requires exactly one manifest entry.");
                 }
                 EnsureOutputDirectory(entries[0].OutputPath);
-                var htmlResult = new OfdToHtmlConverter().Convert(inputPath, entries[0].OutputPath, options);
+                var htmlResult = new OfdToHtmlConverter().Convert(renderInput, entries[0].OutputPath, options);
                 CollectWarnings(htmlResult?.Warnings, warnings);
                 files.Add(entries[0].OutputPath);
                 break;
@@ -209,10 +232,6 @@ internal static class Program
                     case "svg":
                         OverlaySvg(entries, seals);
                         break;
-                    case "png":
-                    case "jpg":
-                        OverlayRaster(inputPath, entries, seals, normalizedFormat == "png");
-                        break;
                     case "pdf":
                         OverlayPdf(entries[0].OutputPath, seals);
                         break;
@@ -229,6 +248,15 @@ internal static class Program
 
         Console.Write(JsonSerializer.Serialize(new ConvertResult(true, files, warnings), JsonOptions));
         return 0;
+        }
+        finally
+        {
+            OfdLayoutNormalizer.TryDelete(renderInput);
+            if (rasterPdfPath != null)
+            {
+                OfdLayoutNormalizer.TryDelete(rasterPdfPath);
+            }
+        }
     }
 
     private static List<SealPlacement> LoadSeals(string inputPath)
@@ -246,6 +274,7 @@ internal static class Program
             }
 
             string imageType = entity.GetImgType() ?? "PNG";
+
             foreach (StampAnnot annot in entity.GetStampAnnots())
             {
                 if (proxyProperty?.GetValue(annot) is not DomElement dom)
@@ -277,6 +306,68 @@ internal static class Program
         return value.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)
             .Select(part => double.Parse(part, CultureInfo.InvariantCulture))
             .ToArray();
+    }
+
+    private static void RasterizePdfPage(string pdfPath, int page, string outputPath, bool png, double dpi)
+    {
+        var startInfo = new ProcessStartInfo(FindGhostscript())
+        {
+            UseShellExecute = false,
+            RedirectStandardError = true,
+            RedirectStandardOutput = true,
+            CreateNoWindow = true,
+        };
+
+        startInfo.ArgumentList.Add("-q");
+        startInfo.ArgumentList.Add("-dNOPAUSE");
+        startInfo.ArgumentList.Add("-dBATCH");
+        startInfo.ArgumentList.Add("-dSAFER");
+        startInfo.ArgumentList.Add("-dAutoRotatePages=/None");
+        startInfo.ArgumentList.Add("-dFirstPage=" + page.ToString(CultureInfo.InvariantCulture));
+        startInfo.ArgumentList.Add("-dLastPage=" + page.ToString(CultureInfo.InvariantCulture));
+        startInfo.ArgumentList.Add("-r" + dpi.ToString("0.##", CultureInfo.InvariantCulture));
+        startInfo.ArgumentList.Add(png ? "-sDEVICE=png16m" : "-sDEVICE=jpeg");
+        if (!png)
+        {
+            startInfo.ArgumentList.Add("-dJPEGQ=92");
+        }
+
+        startInfo.ArgumentList.Add("-sOutputFile=" + Path.GetFullPath(outputPath));
+        startInfo.ArgumentList.Add(Path.GetFullPath(pdfPath));
+
+        using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException("无法启动 Ghostscript。");
+        string standardError = process.StandardError.ReadToEnd();
+        string standardOutput = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+
+        if (process.ExitCode != 0)
+        {
+            string detail = string.IsNullOrWhiteSpace(standardError) ? standardOutput : standardError;
+            throw new IOException($"栅格化第 {page} 页失败：{detail.Trim()}");
+        }
+    }
+
+    private static string FindGhostscript()
+    {
+        string? directory = AppContext.BaseDirectory;
+        for (int index = 0; index < 4 && !string.IsNullOrEmpty(directory); index++)
+        {
+            string candidate = Path.Combine(directory, "gswin64c.exe");
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            directory = Path.GetDirectoryName(directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        }
+
+        string currentDirectoryCandidate = Path.Combine(Directory.GetCurrentDirectory(), "gswin64c.exe");
+        if (File.Exists(currentDirectoryCandidate))
+        {
+            return currentDirectoryCandidate;
+        }
+
+        throw new FileNotFoundException("找不到随程序分发的 gswin64c.exe。");
     }
 
     private static void CreateRasterPdf(string inputPath, string outputPath, double dpi, ConversionOptions options)
@@ -446,8 +537,13 @@ internal static class Program
                 continue;
             }
 
-            using var stream = new MemoryStream(seal.ImageBytes);
-            XImage image = XImage.FromStream(stream);
+            if (!TryCreateSealPdfImage(seal.ImageBytes, out XImage? image, out MemoryStream? stream))
+            {
+                continue;
+            }
+
+            using (stream)
+            using (image)
             using (XGraphics graphics = XGraphics.FromPdfPage(document.Pages[seal.Page - 1]))
             {
                 graphics.DrawImage(
@@ -459,6 +555,68 @@ internal static class Program
             }
         }
         document.Save(outputPath);
+    }
+
+    private static bool TryCreateSealPdfImage(byte[] imageBytes, out XImage? image, out MemoryStream? stream)
+    {
+        image = null;
+        stream = null;
+
+        try
+        {
+            stream = new MemoryStream(imageBytes);
+            image = XImage.FromStream(stream);
+            return true;
+        }
+        catch (Exception)
+        {
+            stream?.Dispose();
+            stream = null;
+        }
+
+        byte[] normalized = NormalizeSealImage(imageBytes);
+        if (ReferenceEquals(normalized, imageBytes))
+        {
+            return false;
+        }
+
+        try
+        {
+            stream = new MemoryStream(normalized);
+            image = XImage.FromStream(stream);
+            return true;
+        }
+        catch (Exception)
+        {
+            stream?.Dispose();
+            stream = null;
+            return false;
+        }
+    }
+
+    private static byte[] NormalizeSealImage(byte[] imageBytes)
+    {
+        // PDFsharp 6 无法读取 OFD 印章常见的 1 位索引 PNG，先转成 8 位 RGBA PNG。
+        SKBitmap? bitmap;
+        try
+        {
+            bitmap = SKBitmap.Decode(imageBytes);
+        }
+        catch (ArgumentException)
+        {
+            return imageBytes;
+        }
+
+        using (bitmap)
+        {
+            if (bitmap == null)
+            {
+                return imageBytes;
+            }
+
+            using SKData encoded = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+            return encoded == null ? imageBytes : encoded.ToArray();
+        }
     }
 
     private static string MimeType(SealPlacement seal)

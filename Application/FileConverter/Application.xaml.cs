@@ -35,12 +35,7 @@ namespace FileConverter
 
     public partial class Application : System.Windows.Application
     {
-        private static readonly Version Version = new Version()
-                                                      {
-                                                          Major = 2,
-                                                          Minor = 3,
-                                                          Patch = 0,
-                                                      };
+        private static readonly Version Version = VersionFromAssembly();
 
         private bool needToRunConversionThread;
         private bool cancelAutoExit;
@@ -57,6 +52,17 @@ namespace FileConverter
         public event EventHandler<ApplicationTerminateArgs> OnApplicationTerminate;
 
         public static Version ApplicationVersion => Application.Version;
+
+        private static Version VersionFromAssembly()
+        {
+            System.Version assemblyVersion = typeof(Application).Assembly.GetName().Version ?? new System.Version(0, 0, 0);
+            return new Version
+            {
+                Major = assemblyVersion.Major,
+                Minor = assemblyVersion.Minor,
+                Patch = assemblyVersion.Build,
+            };
+        }
 
         public static bool IsInAdmininstratorPrivileges
         {

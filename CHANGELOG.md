@@ -1,5 +1,12 @@
 # Change Log
 
+## Version 2.4.2 (fork)
+
+- Fixes: OFD template coordinates are normalized before conversion, so titles, tables, watermarks, QR codes and other page elements render in the correct positions in PDF, HTML, SVG, PNG and JPEG.
+- Fixes: PDF, PNG and JPEG output now includes signature stamp images; indexed PNG seals are converted before embedding and unsupported seal formats no longer abort conversion.
+- Fixes: The application version is read from the assembly version, so the installed build no longer reports 2.3 or prompts a false update.
+- Tech: PNG and JPEG output is rasterized from the corrected vector PDF using the bundled Ghostscript; all five OFD output formats were verified against 15 fixture documents.
+
 ## Version 2.4.1 (fork)
 
 - Fixes: OFD to PDF conversion no longer fails on documents with malformed or PDFsharp-incompatible embedded fonts; affected fonts are detected and replaced with the bundled fallback font.
