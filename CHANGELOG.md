@@ -1,5 +1,11 @@
 # Change Log
 
+## Version 2.4.1 (fork)
+
+- Fixes: OFD to PDF conversion no longer fails on documents with malformed or PDFsharp-incompatible embedded fonts; affected fonts are detected and replaced with the bundled fallback font.
+- Fixes: Added a save-time retry that disables embedded fonts when PDFsharp's font subset compiler fails, so affected documents still produce a PDF with a recorded warning.
+- Tech: Verified all five OFD output formats against 15 fixture documents; 75 conversions now complete successfully.
+
 ## Version 2.4 (fork)
 
 - New: OFD (.ofd) conversion to SVG, PNG, JPEG, PDF and HTML, powered by a self-contained ofdrw-net helper (.NET 10); the helper, Noto Serif CJK fonts and license notices are bundled with the installer.

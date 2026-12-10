@@ -79,28 +79,54 @@ public sealed class OfdToPdfConverter
         OfdToPdfOptions? pdfOptions)
     {
         var options = pdfOptions ?? new OfdToPdfOptions();
-        var diagnostics = new List<ConversionDiagnostic>();
+        string tempPath = Path.Combine(context.EnsureWorkDirectory(), "output.pdf");
 
-        using var builder = new PdfDocumentBuilder(reader, options, diagnostics, context.CancellationToken);
-        using var document = builder.Build(pages);
-
-        foreach (var diagnostic in diagnostics)
+        for (int attempt = 0; attempt < 2; attempt++)
         {
-            if (diagnostic.Severity == ConversionDiagnosticSeverity.Error)
-                context.AddError(diagnostic.Code, diagnostic.Message);
-            else
-                context.AddWarning(diagnostic.Code, diagnostic.Message);
+            bool retryWithoutEmbeddedFonts = attempt == 1;
+            var diagnostics = new List<ConversionDiagnostic>();
+
+            using var builder = new PdfDocumentBuilder(
+                reader,
+                options,
+                diagnostics,
+                context.CancellationToken,
+                retryWithoutEmbeddedFonts ? false : null);
+            using var document = builder.Build(pages);
+
+            if (options.FailOnUnsupported && builder.HasUnsupported)
+                throw new ConversionRejectedException(
+                    ConversionDiagnosticCodes.PdfUnsupportedElement,
+                    "存在无法可靠表达的图元，已按配置中止转换");
+
+            try
+            {
+                document.Save(tempPath);
+            }
+            catch (ArgumentOutOfRangeException) when (!retryWithoutEmbeddedFonts && options.EmbedFonts)
+            {
+                continue;
+            }
+
+            foreach (var diagnostic in diagnostics)
+            {
+                if (diagnostic.Severity == ConversionDiagnosticSeverity.Error)
+                    context.AddError(diagnostic.Code, diagnostic.Message);
+                else
+                    context.AddWarning(diagnostic.Code, diagnostic.Message);
+            }
+
+            if (retryWithoutEmbeddedFonts)
+            {
+                context.AddWarning(
+                    ConversionDiagnosticCodes.PdfFontEmbedFailed,
+                    "字体子集化失败，已禁用内嵌字体重试并改用回退字体");
+            }
+
+            return ConversionOutput.WriteFile(context, tempPath, outputPath);
         }
 
-        if (options.FailOnUnsupported && builder.HasUnsupported)
-            throw new ConversionRejectedException(
-                ConversionDiagnosticCodes.PdfUnsupportedElement,
-                "存在无法可靠表达的图元，已按配置中止转换");
-
-        string tempPath = Path.Combine(context.EnsureWorkDirectory(), "output.pdf");
-        document.Save(tempPath);
-
-        return ConversionOutput.WriteFile(context, tempPath, outputPath);
+        throw new InvalidOperationException("PDF 字体子集化重试失败。");
     }
 }
 
@@ -111,6 +137,7 @@ internal sealed class PdfDocumentBuilder : IDisposable
 
     private readonly OFDReader _reader;
     private readonly OfdToPdfOptions _options;
+    private readonly bool _embedFonts;
     private readonly List<ConversionDiagnostic> _diagnostics;
     private readonly CancellationToken _cancellationToken;
 
@@ -139,10 +166,12 @@ internal sealed class PdfDocumentBuilder : IDisposable
         OFDReader reader,
         OfdToPdfOptions options,
         List<ConversionDiagnostic> diagnostics,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool? embedFontsOverride = null)
     {
         _reader = reader;
         _options = options;
+        _embedFonts = embedFontsOverride ?? options.EmbedFonts;
         _diagnostics = diagnostics;
         _cancellationToken = cancellationToken;
     }
@@ -574,7 +603,7 @@ internal sealed class PdfDocumentBuilder : IDisposable
 
     private XFont? TryCreateEmbeddedFont(CT_Font font, double size)
     {
-        if (!_options.EmbedFonts) return null;
+        if (!_embedFonts) return null;
 
         string family = font.GetFamilyName() ?? font.GetFontName() ?? "(未知)";
         var fontFile = font.GetFontFile();
@@ -597,6 +626,14 @@ internal sealed class PdfDocumentBuilder : IDisposable
         if (Path.GetExtension(path).Equals(".ttc", StringComparison.OrdinalIgnoreCase))
         {
             Warn(ConversionDiagnosticCodes.PdfFontNotEmbedded, $"字体 {family} 为 TTC 字体集合，暂不内嵌");
+            return null;
+        }
+
+        if (!IsUsableFontFile(path))
+        {
+            Warn(
+                ConversionDiagnosticCodes.PdfFontNotEmbedded,
+                $"字体 {family} 的文件 {Path.GetFileName(path)} 不是 PDFsharp 可用的 TrueType/OpenType 字体，改用回退字体");
             return null;
         }
 
@@ -624,7 +661,7 @@ internal sealed class PdfDocumentBuilder : IDisposable
                 XFontStyleEx.Regular,
                 new XPdfFontOptions(PdfFontEmbedding.TryComputeSubset));
         }
-        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or NullReferenceException)
         {
             Warn(ConversionDiagnosticCodes.PdfFontNotEmbedded, $"系统字体 {family} 不可用：{ex.Message}");
             return null;
@@ -651,6 +688,52 @@ internal sealed class PdfDocumentBuilder : IDisposable
         return font;
     }
 
+    private static bool IsUsableFontFile(string path)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            Span<byte> header = stackalloc byte[12];
+            stream.ReadExactly(header);
+
+            uint version = ReadUInt32BigEndian(header);
+            if (version != 0x00010000u && version != 0x4F54544Fu) return false;
+
+            int tableCount = ReadUInt16BigEndian(header[4..6]);
+            if (tableCount < 8 || tableCount > 256) return false;
+
+            var directory = new byte[tableCount * 16];
+            stream.ReadExactly(directory);
+
+            var tags = new HashSet<string>(StringComparer.Ordinal);
+            for (int index = 0; index < tableCount; index++)
+            {
+                int offset = index * 16;
+                string tag = $"{(char)directory[offset]}{(char)directory[offset + 1]}{(char)directory[offset + 2]}{(char)directory[offset + 3]}";
+                ulong tableOffset = ReadUInt32BigEndian(directory.AsSpan(offset + 8, 4));
+                ulong tableLength = ReadUInt32BigEndian(directory.AsSpan(offset + 12, 4));
+                if (tableOffset + tableLength > (ulong)stream.Length) return false;
+                tags.Add(tag);
+            }
+
+            string[] required = version == 0x4F54544Fu
+                ? ["head", "hhea", "hmtx", "maxp", "name", "cmap", "post", "OS/2", "CFF "]
+                : ["head", "hhea", "hmtx", "maxp", "name", "cmap", "post", "OS/2", "glyf", "loca"];
+
+            return required.All(tags.Contains);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static uint ReadUInt32BigEndian(ReadOnlySpan<byte> bytes) =>
+        ((uint)bytes[0] << 24) | ((uint)bytes[1] << 16) | ((uint)bytes[2] << 8) | bytes[3];
+
+    private static int ReadUInt16BigEndian(ReadOnlySpan<byte> bytes) =>
+        (bytes[0] << 8) | bytes[1];
+
     private XFont? CreateFontFromFile(string path, double size, string family)
     {
         try
@@ -668,7 +751,7 @@ internal sealed class PdfDocumentBuilder : IDisposable
                 new XPdfFontOptions(PdfFontEmbedding.TryComputeSubset));
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or ArgumentException
-                                       or NotSupportedException)
+                                       or NotSupportedException or NullReferenceException)
         {
             Warn(
                 ConversionDiagnosticCodes.PdfFontEmbedFailed,
